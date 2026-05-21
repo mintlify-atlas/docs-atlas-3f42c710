@@ -1,0 +1,85 @@
+---
+title: 'Running the FTGO Application with Docker Compose'
+description: 'Start the FTGO stack with composeUp, access each service Swagger UI, use the API Gateway at port 8087, and shut everything down with composeDown.'
+---
+
+The FTGO application runs as a set of Docker containers orchestrated by Docker Compose. This page explains how to start the full stack with a single Gradle command, where to find each service's Swagger UI for interactive testing, how to reach the API Gateway, and how to shut everything down cleanly.
+
+## Before you start
+
+Complete the [Prerequisites](/getting-started/prerequisites) and [Building](/getting-started/building) steps first. The `composeUp` task depends on `assemble`, so the service JARs must exist before Docker can build the images.
+
+## Start and use the application
+
+<Steps>
+  <Step title="Start the stack">
+    From the repository root, run:
+
+    ```bash
+    ./gradlew :composeUp
+    ```
+
+    <Note>
+      The leading `:` is required. Running `./gradlew composeUp` (without it) will not work as expected.
+    </Note>
+
+    Gradle first starts the infrastructure containers — MySQL, Apache Kafka, Zookeeper, and the CDC service — and then starts the application services. On first run, Docker pulls all base images, which can take several minutes depending on your connection speed.
+  </Step>
+
+  <Step title="Access the service Swagger UIs">
+    Once all containers are healthy, each service exposes a Swagger UI you can use to explore and invoke its REST API:
+
+    | Service | Swagger UI URL |
+    |---|---|
+    | Consumer Service | `http://localhost:8081/swagger-ui/index.html` |
+    | Order Service | `http://localhost:8082/swagger-ui/index.html` |
+    | Kitchen Service | `http://localhost:8083/swagger-ui/index.html` |
+    | Restaurant Service | `http://localhost:8084/swagger-ui/index.html` |
+    | Accounting Service | `http://localhost:8085/swagger-ui/index.html` |
+    | Order History Service | `http://localhost:8086/swagger-ui/index.html` |
+
+    A typical end-to-end flow through the UIs is:
+
+    1. **Create a consumer** — Consumer Service (`localhost:8081`)
+    2. **Create a restaurant** — Restaurant Service (`localhost:8084`)
+    3. **Place an order** — Order Service (`localhost:8082`)
+    4. **View the order** — Order Service (`localhost:8082`)
+    5. **View the order history** — Order History Service (`localhost:8086`)
+  </Step>
+
+  <Step title="Access the API Gateway">
+    The API Gateway is available at `http://localhost:8087`. It does not expose a Swagger UI, so use `curl` or a tool such as Postman to interact with it directly. For example:
+
+    ```bash
+    curl http://localhost:8087/orders
+    ```
+  </Step>
+
+  <Step title="Stop the stack">
+    To stop all containers and remove them, run:
+
+    ```bash
+    ./gradlew :composeDown
+    ```
+  </Step>
+</Steps>
+
+## Docker Toolbox and remote Docker hosts
+
+<Warning>
+  If the containers are not accessible at `localhost` — for example, because you are using Docker Toolbox — replace `localhost` in all URLs above with the value of your `DOCKER_HOST_IP` environment variable. See the [Prerequisites](/getting-started/prerequisites) page for instructions on setting this variable.
+</Warning>
+
+## Infrastructure services
+
+In addition to the application services, `composeUp` starts several infrastructure containers that the services depend on:
+
+| Container | Port | Purpose |
+|---|---|---|
+| MySQL | 3306 | Relational database for all services |
+| Apache Kafka | 9092 | Message broker for inter-service events |
+| Zookeeper | 2181 | Coordination service for Kafka |
+| CDC service | 8099 | Eventuate CDC — relays database changes to Kafka |
+| DynamoDB Local | 8000 | Local DynamoDB for Order History Service |
+| Zipkin | 9411 | Distributed tracing for Order Service, Delivery Service, and API Gateway |
+| Kafka GUI | 9088 | Web interface for browsing Kafka topics |

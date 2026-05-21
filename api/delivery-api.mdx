@@ -1,0 +1,96 @@
+---
+title: "Delivery API — FTGO Delivery Service Reference"
+description: "Update courier availability and retrieve delivery status in the FTGO platform. Covers the two REST endpoints exposed by the Delivery Service at port 8089."
+---
+
+The Delivery Service REST API is available at `http://localhost:8089`. It tracks couriers and dispatches them to pick up and drop off orders. Couriers register their availability through this API, and dispatchers or consumers can query the current state of any delivery.
+
+## POST /couriers/{courierId}/availability
+
+Updates whether a courier is currently available to accept delivery assignments. When a courier becomes available, the Delivery Service can assign pending deliveries to them.
+
+### Path parameters
+
+<ParamField path="courierId" type="number" required>
+  The unique ID of the courier whose availability is being updated.
+</ParamField>
+
+### Request body
+
+<ParamField body="available" type="boolean" required>
+  Set to `true` when the courier is available to accept deliveries, or `false` when they are unavailable.
+</ParamField>
+
+### Response
+
+This endpoint returns no response body. A `200 OK` status indicates the availability was updated successfully.
+
+### Status codes
+
+| Code | Meaning |
+|------|---------|
+| `200 OK` | Courier availability updated. |
+
+### Example
+
+```bash
+curl -s -X POST http://localhost:8089/couriers/1/availability \
+  -H "Content-Type: application/json" \
+  -d '{
+    "available": true
+  }'
+```
+
+---
+
+## GET /deliveries/{deliveryId}
+
+Returns the current status of a delivery, including its state, the assigned courier, and the list of pending courier actions.
+
+### Path parameters
+
+<ParamField path="deliveryId" type="number" required>
+  The unique ID of the delivery to look up.
+</ParamField>
+
+### Response
+
+<ResponseField name="deliveryInfo" type="object">
+  Core information about the delivery.
+
+  <Expandable title="deliveryInfo fields">
+    <ResponseField name="id" type="number">
+      The unique identifier of the delivery.
+    </ResponseField>
+    <ResponseField name="state" type="string">
+      Current delivery state. One of `PENDING`, `SCHEDULED`, `CANCELLED`.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="assignedCourier" type="number">
+  The ID of the courier currently assigned to this delivery, or `null` if no courier has been assigned yet.
+</ResponseField>
+
+<ResponseField name="courierActions" type="array">
+  The ordered list of actions the assigned courier must perform to complete the delivery.
+
+  <Expandable title="courierActions fields">
+    <ResponseField name="type" type="string">
+      The action the courier must take. One of `PICKUP` (collect the order from the restaurant) or `DROPOFF` (deliver the order to the consumer).
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Status codes
+
+| Code | Meaning |
+|------|---------|
+| `200 OK` | Delivery found and status returned. |
+| `404 Not Found` | No delivery exists with the given `deliveryId`. |
+
+### Example
+
+```bash
+curl -s http://localhost:8089/deliveries/1
+```

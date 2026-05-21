@@ -1,0 +1,65 @@
+---
+title: "FTGO: Microservice Patterns Reference App"
+description: "FTGO is a Java microservices reference app from the Microservice Patterns book, demonstrating Sagas, CQRS, event sourcing, and Kafka messaging."
+---
+
+The FTGO Application (Food To Go) is the example code from Chris Richardson's book [Microservice Patterns](https://microservices.io/book). It implements a realistic food delivery platform using a full microservice architecture, demonstrating key patterns including Sagas for distributed transactions, CQRS for query optimization, event sourcing, and transactional messaging via Apache Kafka.
+
+This documentation covers the architecture, service design, deployment, and REST/GraphQL APIs of the FTGO application.
+
+<CardGroup cols={2}>
+  <Card title="Architecture Overview" icon="diagram-project" href="/architecture-overview">
+    Explore the system design, service boundaries, and how the services communicate
+  </Card>
+  <Card title="Getting Started" icon="rocket" href="/getting-started/prerequisites">
+    Set up prerequisites and run the application locally with Docker Compose
+  </Card>
+  <Card title="Microservice Patterns" icon="puzzle-piece" href="/patterns/sagas">
+    Learn how Sagas, CQRS, event sourcing, and transactional messaging are applied
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/orders-api">
+    Browse REST endpoints and the GraphQL API across all services
+  </Card>
+</CardGroup>
+
+## Key patterns demonstrated
+
+The FTGO application illustrates the following patterns from the Microservice Patterns book:
+
+<CardGroup cols={2}>
+  <Card title="Saga Pattern" icon="arrows-spin" href="/patterns/sagas">
+    Maintain data consistency across services using orchestration-based sagas
+  </Card>
+  <Card title="CQRS" icon="database" href="/patterns/cqrs">
+    Separate reads from writes using the Order History Service and DynamoDB
+  </Card>
+  <Card title="Event Sourcing" icon="timeline" href="/patterns/event-sourcing">
+    Persist aggregates as a sequence of events in the Accounting Service
+  </Card>
+  <Card title="API Gateway" icon="globe" href="/patterns/api-gateway">
+    Compose multiple service responses at the edge via REST or GraphQL
+  </Card>
+  <Card title="Transactional Messaging" icon="envelope" href="/patterns/transactional-messaging">
+    Publish domain events reliably using the outbox pattern with Kafka
+  </Card>
+  <Card title="Domain-Driven Design" icon="sitemap" href="/architecture-overview">
+    Services modeled around bounded contexts with aggregate roots
+  </Card>
+</CardGroup>
+
+## Services at a glance
+
+| Service | Port | Responsibility |
+|---|---|---|
+| Order Service | 8082 | Order lifecycle management, saga orchestration |
+| Consumer Service | 8081 | Consumer registration and validation |
+| Restaurant Service | 8084 | Restaurant and menu management |
+| Kitchen Service | 8083 | Kitchen ticket creation and acceptance |
+| Accounting Service | 8085 | Account authorization via event sourcing |
+| Delivery Service | 8089 | Courier assignment and delivery tracking |
+| Order History Service | 8086 | CQRS view of order history (DynamoDB) |
+| API Gateway | 8087 | REST and GraphQL composition layer |
+
+<Note>
+  The application requires significant memory (16 GB RAM recommended) as it runs many services and infrastructure components concurrently.
+</Note>

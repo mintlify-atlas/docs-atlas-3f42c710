@@ -1,0 +1,231 @@
+---
+title: "Orders API — FTGO Order Service Reference"
+description: "Create, retrieve, cancel, and revise customer orders in the FTGO platform. Covers all four REST endpoints exposed by the Order Service at port 8082."
+---
+
+The Order Service REST API is available at `http://localhost:8082`. It manages the full lifecycle of a customer order — from initial placement through cancellation or revision — and coordinates with downstream services via domain events.
+
+## POST /orders
+
+Creates a new order for a consumer at a specific restaurant. The service validates the consumer, the restaurant, and each line item before persisting the order and returning its assigned ID.
+
+### Request body
+
+<ParamField body="consumerId" type="number" required>
+  The ID of the consumer placing the order.
+</ParamField>
+
+<ParamField body="restaurantId" type="number" required>
+  The ID of the restaurant fulfilling the order.
+</ParamField>
+
+<ParamField body="deliveryTime" type="string" required>
+  The requested delivery time in ISO-8601 local date-time format, e.g. `2024-11-15T18:30:00`.
+</ParamField>
+
+<ParamField body="deliveryAddress" type="object" required>
+  The address to deliver the order to.
+
+  <Expandable title="deliveryAddress fields">
+    <ParamField body="street1" type="string" required>
+      Primary street line, e.g. `"1 Main Street"`.
+    </ParamField>
+    <ParamField body="street2" type="string">
+      Secondary street line (apartment, suite, etc.).
+    </ParamField>
+    <ParamField body="city" type="string" required>
+      City name.
+    </ParamField>
+    <ParamField body="state" type="string" required>
+      State code, e.g. `"CA"`.
+    </ParamField>
+    <ParamField body="zip" type="string" required>
+      ZIP or postal code.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="lineItems" type="array" required>
+  One or more items to include in the order.
+
+  <Expandable title="lineItems fields">
+    <ParamField body="menuItemId" type="string" required>
+      The ID of the menu item as defined in the restaurant's menu.
+    </ParamField>
+    <ParamField body="quantity" type="number" required>
+      Number of units of this menu item to order.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### Response
+
+<ResponseField name="orderId" type="number">
+  The unique identifier assigned to the newly created order.
+</ResponseField>
+
+### Status codes
+
+| Code | Meaning |
+|------|---------|
+| `200 OK` | Order created successfully. |
+
+### Example
+
+```bash
+curl -s -X POST http://localhost:8082/orders \
+  -H "Content-Type: application/json" \
+  -d '{
+    "consumerId": 1,
+    "restaurantId": 2,
+    "deliveryTime": "2024-11-15T18:30:00",
+    "deliveryAddress": {
+      "street1": "1 Main Street",
+      "street2": "",
+      "city": "Oakland",
+      "state": "CA",
+      "zip": "94612"
+    },
+    "lineItems": [
+      { "menuItemId": "beef-burger", "quantity": 2 }
+    ]
+  }'
+```
+
+---
+
+## GET /orders/{orderId}
+
+Retrieves the current state and total of an existing order.
+
+### Path parameters
+
+<ParamField path="orderId" type="number" required>
+  The unique ID of the order to retrieve.
+</ParamField>
+
+### Response
+
+<ResponseField name="orderId" type="number">
+  The unique identifier of the order.
+</ResponseField>
+
+<ResponseField name="state" type="string">
+  Current state of the order. One of `APPROVAL_PENDING`, `APPROVED`, `REJECTED`, `CANCEL_PENDING`, `CANCELLED`, `REVISION_PENDING`.
+</ResponseField>
+
+<ResponseField name="orderTotal" type="object">
+  The monetary total of the order.
+</ResponseField>
+
+### Status codes
+
+| Code | Meaning |
+|------|---------|
+| `200 OK` | Order found and returned. |
+| `404 Not Found` | No order exists with the given `orderId`. |
+
+### Example
+
+```bash
+curl -s http://localhost:8082/orders/1
+```
+
+---
+
+## POST /orders/{orderId}/cancel
+
+Cancels an existing order. The service transitions the order through `CANCEL_PENDING` and eventually to `CANCELLED` via the saga pattern.
+
+### Path parameters
+
+<ParamField path="orderId" type="number" required>
+  The unique ID of the order to cancel.
+</ParamField>
+
+### Response
+
+<ResponseField name="orderId" type="number">
+  The unique identifier of the order.
+</ResponseField>
+
+<ResponseField name="state" type="string">
+  Updated state of the order after the cancel request. Typically `CANCEL_PENDING` immediately after the call.
+</ResponseField>
+
+<ResponseField name="orderTotal" type="object">
+  The monetary total of the order.
+</ResponseField>
+
+### Status codes
+
+| Code | Meaning |
+|------|---------|
+| `200 OK` | Cancel request accepted. |
+| `404 Not Found` | No order exists with the given `orderId`. |
+
+### Example
+
+```bash
+curl -s -X POST http://localhost:8082/orders/1/cancel
+```
+
+---
+
+## POST /orders/{orderId}/revise
+
+Revises the line items of an existing order. Replaces the current quantities for the specified menu items. The order must be in a revisable state.
+
+### Path parameters
+
+<ParamField path="orderId" type="number" required>
+  The unique ID of the order to revise.
+</ParamField>
+
+### Request body
+
+<ParamField body="revisedOrderLineItems" type="array" required>
+  The updated list of order line items. Each entry replaces the quantity for the given menu item.
+
+  <Expandable title="revisedOrderLineItems fields">
+    <ParamField body="menuItemId" type="string" required>
+      The ID of the menu item whose quantity is being updated.
+    </ParamField>
+    <ParamField body="quantity" type="number" required>
+      The new quantity for the menu item.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### Response
+
+<ResponseField name="orderId" type="number">
+  The unique identifier of the order.
+</ResponseField>
+
+<ResponseField name="state" type="string">
+  Updated state of the order. Typically `REVISION_PENDING` immediately after the call.
+</ResponseField>
+
+<ResponseField name="orderTotal" type="object">
+  The revised monetary total of the order.
+</ResponseField>
+
+### Status codes
+
+| Code | Meaning |
+|------|---------|
+| `200 OK` | Revision request accepted. |
+| `404 Not Found` | No order exists with the given `orderId`. |
+
+### Example
+
+```bash
+curl -s -X POST http://localhost:8082/orders/1/revise \
+  -H "Content-Type: application/json" \
+  -d '{
+    "revisedOrderLineItems": [
+      { "menuItemId": "beef-burger", "quantity": 3 }
+    ]
+  }'
+```

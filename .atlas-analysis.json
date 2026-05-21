@@ -1,0 +1,113 @@
+{
+  "projectType": "general",
+  "projectName": "FTGO Application",
+  "projectDescription": "A reference implementation of the microservice architecture patterns from the book 'Microservice Patterns', featuring a food-to-go delivery platform built with Spring Boot, Sagas, CQRS, and event-driven messaging.",
+  "theme": "aspen",
+  "primaryColor": "#1E6BB8",
+  "lightColor": "#4A90D9",
+  "darkColor": "#0F3D6B",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Introduction",
+            "pages": [
+              "introduction",
+              "architecture-overview"
+            ]
+          },
+          {
+            "group": "Getting Started",
+            "pages": [
+              "getting-started/prerequisites",
+              "getting-started/building",
+              "getting-started/running"
+            ]
+          },
+          {
+            "group": "Microservice Patterns",
+            "pages": [
+              "patterns/sagas",
+              "patterns/cqrs",
+              "patterns/api-gateway",
+              "patterns/event-sourcing",
+              "patterns/transactional-messaging"
+            ]
+          },
+          {
+            "group": "Services",
+            "pages": [
+              "services/order-service",
+              "services/consumer-service",
+              "services/restaurant-service",
+              "services/kitchen-service",
+              "services/accounting-service",
+              "services/delivery-service",
+              "services/order-history-service"
+            ]
+          },
+          {
+            "group": "Deployment",
+            "pages": [
+              "deployment/docker-compose",
+              "deployment/kubernetes"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "REST APIs",
+            "pages": [
+              "api/orders-api",
+              "api/consumers-api",
+              "api/restaurants-api",
+              "api/kitchen-api",
+              "api/delivery-api",
+              "api/accounting-api"
+            ]
+          },
+          {
+            "group": "GraphQL API",
+            "pages": [
+              "api/graphql-overview",
+              "api/graphql-schema"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Saga pattern for distributed transactions (CreateOrderSaga, CancelOrderSaga, ReviseOrderSaga)",
+    "CQRS with Order History Service backed by DynamoDB",
+    "API Gateway with REST composition and GraphQL interface",
+    "Event sourcing for the Accounting Service using Eventuate",
+    "Transactional messaging via Eventuate Tram and Apache Kafka",
+    "Domain-Driven Design aggregates across all services",
+    "Docker Compose and Kubernetes deployment support",
+    "Spring Cloud Sleuth distributed tracing with Zipkin"
+  ],
+  "publicApiSurface": [
+    "POST /orders — Create a new order",
+    "GET /orders/{orderId} — Get order details",
+    "POST /orders/{orderId}/cancel — Cancel an order",
+    "POST /orders/{orderId}/revise — Revise an order",
+    "POST /consumers — Create a consumer",
+    "GET /consumers/{consumerId} — Get consumer details",
+    "POST /restaurants — Create a restaurant",
+    "GET /restaurants/{restaurantId} — Get restaurant details",
+    "POST /tickets/{ticketId}/accept — Accept a kitchen ticket",
+    "POST /couriers/{courierId}/availability — Update courier availability",
+    "GET /deliveries/{deliveryId} — Get delivery status",
+    "GET /accounts/{accountId} — Get account details",
+    "GraphQL query: orders(consumerId)",
+    "GraphQL query: order(orderId)",
+    "GraphQL query: consumer(consumerId)",
+    "GraphQL mutation: createConsumer(c: ConsumerInfo)"
+  ]
+}

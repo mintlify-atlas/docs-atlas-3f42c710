@@ -1,0 +1,129 @@
+---
+title: "Restaurants API — FTGO Restaurant Service Reference"
+description: "Register restaurants with their menus and addresses, and retrieve restaurant details by ID. Covers both REST endpoints at port 8084."
+---
+
+The Restaurant Service REST API is available at `http://localhost:8084`. It maintains the restaurant registry — including each restaurant's address and menu — that other services (Order Service, Kitchen Service) depend on for order validation and ticket creation.
+
+## POST /restaurants
+
+Registers a new restaurant along with its physical address and menu. Returns the system-assigned restaurant ID on success.
+
+### Request body
+
+<ParamField body="name" type="string" required>
+  The display name of the restaurant, e.g. `"Ajanta"`.
+</ParamField>
+
+<ParamField body="address" type="object" required>
+  The physical address of the restaurant.
+
+  <Expandable title="address fields">
+    <ParamField body="street1" type="string" required>
+      Primary street line, e.g. `"1 Main Street"`.
+    </ParamField>
+    <ParamField body="street2" type="string">
+      Secondary street line (suite, floor, etc.).
+    </ParamField>
+    <ParamField body="city" type="string" required>
+      City name.
+    </ParamField>
+    <ParamField body="state" type="string" required>
+      State code, e.g. `"CA"`.
+    </ParamField>
+    <ParamField body="zip" type="string" required>
+      ZIP or postal code.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="menu" type="object" required>
+  The restaurant's menu, containing one or more items.
+
+  <Expandable title="menu fields">
+    <ParamField body="menuItems" type="array" required>
+      List of items available on the menu.
+
+      <Expandable title="menuItems fields">
+        <ParamField body="id" type="string" required>
+          A unique identifier for this menu item within the restaurant, e.g. `"beef-burger"`.
+        </ParamField>
+        <ParamField body="name" type="string" required>
+          The display name of the menu item, e.g. `"Beef Burger"`.
+        </ParamField>
+        <ParamField body="price" type="object" required>
+          The price of the menu item represented as a Money value.
+        </ParamField>
+      </Expandable>
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### Response
+
+<ResponseField name="id" type="number">
+  The unique identifier assigned to the newly created restaurant.
+</ResponseField>
+
+### Status codes
+
+| Code | Meaning |
+|------|---------|
+| `200 OK` | Restaurant created successfully. |
+
+### Example
+
+```bash
+curl -s -X POST http://localhost:8084/restaurants \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Ajanta",
+    "address": {
+      "street1": "1 Main Street",
+      "street2": "",
+      "city": "Oakland",
+      "state": "CA",
+      "zip": "94612"
+    },
+    "menu": {
+      "menuItems": [
+        { "id": "beef-burger", "name": "Beef Burger", "price": { "amount": "8.99" } }
+      ]
+    }
+  }'
+```
+
+---
+
+## GET /restaurants/{restaurantId}
+
+Retrieves a restaurant's ID and name by its unique identifier.
+
+### Path parameters
+
+<ParamField path="restaurantId" type="number" required>
+  The unique ID of the restaurant to retrieve.
+</ParamField>
+
+### Response
+
+<ResponseField name="id" type="number">
+  The unique identifier of the restaurant.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  The display name of the restaurant.
+</ResponseField>
+
+### Status codes
+
+| Code | Meaning |
+|------|---------|
+| `200 OK` | Restaurant found and returned. |
+| `404 Not Found` | No restaurant exists with the given `restaurantId`. |
+
+### Example
+
+```bash
+curl -s http://localhost:8084/restaurants/1
+```

@@ -1,0 +1,134 @@
+---
+title: 'Deploy FTGO on Kubernetes with manifests'
+description: 'Deploy FTGO to a Kubernetes cluster using the provided manifests and shell scripts, with Skaffold support for iterative development workflows.'
+---
+
+This page describes how to deploy the FTGO application to a Kubernetes cluster. It covers the location of the Kubernetes manifests, how to deploy and undeploy all services using the provided scripts, how to clean up persistent volumes, and the available Skaffold configuration for iterative development.
+
+## Prerequisites
+
+Before deploying, make sure you have:
+
+- **`kubectl`** installed and configured to point to your target cluster
+- A **running Kubernetes cluster** — local (e.g., Minikube, Docker Desktop Kubernetes) or remote
+- Sufficient cluster resources to run stateful services (MySQL, Kafka, Zookeeper, DynamoDB Local) alongside all application services
+
+## Manifest locations
+
+Kubernetes YAML manifests are organized in two locations within the repository:
+
+- **`deployment/kubernetes/`** — infrastructure and stateful services, organized into subdirectories:
+  - `deployment/kubernetes/stateful-services/` — MySQL, Kafka, Zookeeper, DynamoDB Local, and the database secret
+  - `deployment/kubernetes/cdc-service/` — the Eventuate CDC service
+  - `deployment/kubernetes/scripts/` — helper shell scripts
+- **`*/src/deployment/kubernetes/`** — each application service's own Kubernetes manifest (one per service module, e.g., `ftgo-consumer-service/src/deployment/kubernetes/ftgo-consumer-service.yml`)
+
+The application services with manifests under `*/src/deployment/kubernetes/` are:
+
+- `ftgo-accounting-service`
+- `ftgo-api-gateway`
+- `ftgo-consumer-service`
+- `ftgo-kitchen-service`
+- `ftgo-order-history-service`
+- `ftgo-order-service`
+- `ftgo-restaurant-service`
+
+## Deploying the application
+
+<Steps>
+  <Step title="Deploy all services">
+    Run the deploy script from the repository root. This applies the stateful service manifests first, waits for those pods to become ready, then applies the CDC service and all application service manifests:
+
+    ```bash
+    ./deployment/kubernetes/scripts/kubernetes-deploy-all.sh
+    ```
+
+    The script waits for `ftgo-mysql-0`, `ftgo-kafka-0`, `ftgo-dynamodb-local-0`, and `ftgo-zookeeper-0` to be ready before proceeding with the CDC and application services.
+  </Step>
+
+  <Step title="Verify pods are running">
+    Check that all pods have started successfully:
+
+    ```bash
+    kubectl get pods
+    ```
+
+    All pods should reach `Running` status. Stateful services (Kafka, Zookeeper, MySQL, DynamoDB Local) are deployed as StatefulSets and may take a minute to initialize.
+  </Step>
+
+  <Step title="Access services via port forwarding">
+    The repository provides a port-forwarding script that forwards local ports to the running pods:
+
+    ```bash
+    ./deployment/kubernetes/scripts/port-forwards.sh
+    ```
+
+    This sets up the following local port mappings:
+
+    | Service | Local port |
+    |---|---|
+    | `ftgo-consumer-service` | 8081 |
+    | `ftgo-order-service` | 8082 |
+    | `ftgo-kitchen-service` | 8083 |
+    | `ftgo-restaurant-service` | 8084 |
+    | `ftgo-accounting-service` | 8085 |
+    | `ftgo-api-gateway` | 8087 |
+
+    To stop all active port-forwards:
+
+    ```bash
+    ./deployment/kubernetes/scripts/kubernetes-kill-port-forwarding.sh
+    ```
+  </Step>
+</Steps>
+
+## Undeploying the application
+
+To delete all deployed resources (services, deployments, StatefulSets, and configmaps):
+
+```bash
+./deployment/kubernetes/scripts/kubernetes-delete-all.sh
+```
+
+This deletes all resources defined in `*/src/deployment/kubernetes/*.yml` and `deployment/kubernetes/*/*.yml`.
+
+### Deleting persistent volumes
+
+The `kubernetes-delete-all.sh` script does not remove persistent volume claims (PVCs). Stateful services — Kafka, Zookeeper, MySQL, and DynamoDB Local — each use a PVC to retain data across pod restarts.
+
+To delete all four PVCs:
+
+```bash
+./deployment/kubernetes/scripts/kubernetes-delete-volumes.sh
+```
+
+<Warning>
+Deleting persistent volume claims permanently removes stored data for MySQL, Kafka, Zookeeper, and DynamoDB Local. Only run this command if you want a clean slate.
+</Warning>
+
+## Skaffold support
+
+The repository includes a `skaffold.yaml` configuration at the root, which enables Skaffold-based development workflows. The configuration builds the `msapatterns/ftgo-consumer-service` image and deploys the full manifest set — stateful services, CDC service, and the consumer service — using `kubectl apply`.
+
+To use Skaffold for continuous development:
+
+```bash
+skaffold dev
+```
+
+<Note>
+The `skaffold.yaml` currently includes only `ftgo-consumer-service` in its build artifacts. To build and deploy other services with Skaffold, add their image definitions to the `build.artifacts` section of `skaffold.yaml`.
+</Note>
+
+## Stateful services
+
+The following services use Kubernetes StatefulSets with persistent volume claims and must be running before application services start:
+
+| Service | StatefulSet | Manifest |
+|---|---|---|
+| MySQL | `ftgo-mysql` | `stateful-services/ftgo-mysql-deployment.yml` |
+| Apache Kafka | `ftgo-kafka` | `stateful-services/ftgo-kafka-deployment.yml` |
+| Zookeeper | `ftgo-zookeeper` | `stateful-services/ftgo-zookeeper-deployment.yml` |
+| DynamoDB Local | `ftgo-dynamodb-local` | `stateful-services/ftgo-dynamodb-local.yml` |
+
+Database credentials are stored in a Kubernetes Secret defined in `stateful-services/ftgo-db-secret.yml`. The deploy script applies this secret as part of the stateful services step.

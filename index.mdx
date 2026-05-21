@@ -1,133 +1,61 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
-icon: 'star'
+title: "FTGO Application Documentation"
+description: "FTGO Application docs hub. Find architecture guides, service references, deployment steps, and REST and GraphQL API docs for this microservices reference app."
 ---
 
-## Setting up
+The FTGO Application (Food To Go) is the example code from Chris Richardson's book [Microservice Patterns](https://microservices.io/book). It implements a realistic food delivery platform using a full microservice architecture, demonstrating key patterns including Sagas for distributed transactions, CQRS for query optimization, event sourcing, and transactional messaging via Apache Kafka.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Architecture Overview" icon="diagram-project" href="/architecture-overview">
+    Explore the system design, service boundaries, and how the services communicate
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Getting Started" icon="rocket" href="/getting-started/prerequisites">
+    Set up prerequisites and run the application locally with Docker Compose
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Microservice Patterns" icon="puzzle-piece" href="/patterns/sagas">
+    Learn how Sagas, CQRS, event sourcing, and transactional messaging are applied
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="API Reference" icon="code" href="/api/orders-api">
+    Browse REST endpoints and the GraphQL API across all services
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## Key patterns demonstrated
 
-Everything you need to create world-class documentation.
+<CardGroup cols={2}>
+  <Card title="Saga Pattern" icon="arrows-spin" href="/patterns/sagas">
+    Maintain data consistency across services using orchestration-based sagas
+  </Card>
+  <Card title="CQRS" icon="database" href="/patterns/cqrs">
+    Separate reads from writes using the Order History Service and DynamoDB
+  </Card>
+  <Card title="Event Sourcing" icon="timeline" href="/patterns/event-sourcing">
+    Persist aggregates as a sequence of events in the Accounting Service
+  </Card>
+  <Card title="API Gateway" icon="globe" href="/patterns/api-gateway">
+    Compose multiple service responses at the edge via REST or GraphQL
+  </Card>
+  <Card title="Transactional Messaging" icon="envelope" href="/patterns/transactional-messaging">
+    Publish domain events reliably using the outbox pattern with Kafka
+  </Card>
+  <Card title="Domain-Driven Design" icon="sitemap" href="/architecture-overview">
+    Services modeled around bounded contexts with aggregate roots
+  </Card>
+</CardGroup>
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+## Services at a glance
 
-## Make your content agent ready
+| Service | Port | Responsibility |
+|---|---|---|
+| Order Service | 8082 | Order lifecycle management, saga orchestration |
+| Consumer Service | 8081 | Consumer registration and validation |
+| Restaurant Service | 8084 | Restaurant and menu management |
+| Kitchen Service | 8083 | Kitchen ticket creation and acceptance |
+| Accounting Service | 8085 | Account authorization via event sourcing |
+| Delivery Service | 8089 | Courier assignment and delivery tracking |
+| Order History Service | 8086 | CQRS view of order history (DynamoDB) |
+| API Gateway | 8087 | REST and GraphQL composition layer |
 
-Make your docs work for humans and AI agents alike.
-
-<Columns cols={2}>
-  <Card
-    title="Prompt component"
-    icon="robot"
-    href="/agent-ready/prompt"
-  >
-    Embed shareable AI prompts readers can copy or open in Cursor.
-  </Card>
-  <Card
-    title="Visibility"
-    icon="eye"
-    href="/agent-ready/visibility"
-  >
-    Show different content to humans and agents reading your docs.
-  </Card>
-  <Card
-    title="Contextual menu"
-    icon="bolt"
-    href="/agent-ready/contextual"
-  >
-    Give readers one-click access to Claude, ChatGPT, Cursor, and more.
-  </Card>
-  <Card
-    title="AI coding tools"
-    icon="wand-magic-sparkles"
-    href="/ai-tools/claude-code"
-  >
-    Set up Claude Code, Cursor, or Windsurf with Mintlify's skill.
-  </Card>
-</Columns>
-
-## Need inspiration?
-
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<Note>
+  The application requires significant memory (16 GB RAM recommended) as it runs many services and infrastructure components concurrently.
+</Note>

@@ -1,0 +1,42 @@
+---
+title: "Kitchen API — FTGO Kitchen Service Reference"
+description: "Accept kitchen tickets with a promised ready-by time in the FTGO platform. Documents the single ticket-acceptance endpoint at port 8083."
+---
+
+The Kitchen Service REST API is available at `http://localhost:8083`. It exposes operations for kitchen staff to act on tickets generated from customer orders. Tickets are created automatically by the Order Service saga; the kitchen staff use this API to signal acceptance and commit to a ready-by time.
+
+## POST /tickets/{ticketId}/accept
+
+Marks a kitchen ticket as accepted and records the time by which the order will be ready for pickup. Calling this endpoint transitions the ticket out of the pending state and unblocks the downstream delivery workflow.
+
+### Path parameters
+
+<ParamField path="ticketId" type="number" required>
+  The unique ID of the kitchen ticket to accept.
+</ParamField>
+
+### Request body
+
+<ParamField body="readyBy" type="string" required>
+  The date and time by which the kitchen will have the order ready, in ISO-8601 local date-time format, e.g. `"2024-11-15T18:45:00"`.
+</ParamField>
+
+### Response
+
+This endpoint returns no response body. A `200 OK` status indicates the ticket was accepted successfully.
+
+### Status codes
+
+| Code | Meaning |
+|------|---------|
+| `200 OK` | Ticket accepted and `readyBy` time recorded. |
+
+### Example
+
+```bash
+curl -s -X POST http://localhost:8083/tickets/1/accept \
+  -H "Content-Type: application/json" \
+  -d '{
+    "readyBy": "2024-11-15T18:45:00"
+  }'
+```

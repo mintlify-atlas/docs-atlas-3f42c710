@@ -1,0 +1,339 @@
+---
+title: "FTGO GraphQL schema reference"
+description: "Complete reference for every type, query, mutation, and field in the FTGO GraphQL API Gateway schema, with example operations and argument details."
+---
+
+This page documents the complete GraphQL schema exposed by the FTGO GraphQL API Gateway. The schema is defined in `ftgo-api-gateway-graphql/src/schema.js` using `graphql-tools`. Every query and mutation listed here is available at the `/graphql` endpoint.
+
+## Full schema
+
+```graphql
+type Query {
+  orders(consumerId: Int!): [Order]
+  order(orderId: Int!): Order
+  consumer(consumerId: Int!): Consumer
+}
+
+type Mutation {
+  createConsumer(c: ConsumerInfo): Consumer
+}
+
+type Order {
+  orderId: ID
+  consumerId: Int
+  consumer: Consumer
+  restaurant: Restaurant
+  deliveryInfo: DeliveryInfo
+}
+
+type Restaurant {
+  id: ID
+  name: String
+}
+
+type Consumer {
+  id: ID
+  firstName: String
+  lastName: String
+  orders: [Order]
+}
+
+input ConsumerInfo {
+  firstName: String
+  lastName: String
+}
+
+type DeliveryInfo {
+  status: DeliveryStatus
+  estimatedDeliveryTime: Int
+  assignedCourier: String
+}
+
+enum DeliveryStatus {
+  PREPARING
+  READY_FOR_PICKUP
+  PICKED_UP
+  DELIVERED
+}
+```
+
+---
+
+## Queries
+
+### `orders`
+
+Returns all orders placed by a given consumer. Each order's `consumer`, `restaurant`, and `deliveryInfo` fields are resolved lazily — they are only fetched from their respective backend services when the client includes them in the query.
+
+#### Arguments
+
+<ParamField path="consumerId" type="Int" required>
+  The numeric ID of the consumer whose orders to retrieve.
+</ParamField>
+
+#### Return type
+
+Returns `[Order]` — a list of [Order](#order) objects.
+
+#### Example
+
+```graphql
+query {
+  orders(consumerId: 1) {
+    orderId
+    consumer {
+      id
+      firstName
+      lastName
+    }
+    restaurant {
+      id
+      name
+    }
+    deliveryInfo {
+      status
+      estimatedDeliveryTime
+      assignedCourier
+    }
+  }
+}
+```
+
+```bash
+curl http://localhost:8088/graphql \
+  -X POST \
+  -H "Content-Type: application/json" \
+  --data '{"query":"{ orders(consumerId:1) { orderId, restaurant { name } } }"}'
+```
+
+---
+
+### `order`
+
+Returns a single order by its ID.
+
+#### Arguments
+
+<ParamField path="orderId" type="Int" required>
+  The numeric ID of the order to retrieve.
+</ParamField>
+
+#### Return type
+
+Returns a single [Order](#order) object, or `null` if not found.
+
+#### Example
+
+```graphql
+query {
+  order(orderId: 42) {
+    orderId
+    consumerId
+    restaurant {
+      id
+      name
+    }
+    deliveryInfo {
+      status
+    }
+  }
+}
+```
+
+---
+
+### `consumer`
+
+Returns a single consumer by ID. The `orders` field on the returned `Consumer` is resolved by calling the Order History Service when requested.
+
+#### Arguments
+
+<ParamField path="consumerId" type="Int" required>
+  The numeric ID of the consumer to retrieve.
+</ParamField>
+
+#### Return type
+
+Returns a single [Consumer](#consumer) object, or `null` if not found.
+
+#### Example
+
+```graphql
+query {
+  consumer(consumerId: 1) {
+    id
+    firstName
+    lastName
+    orders {
+      orderId
+    }
+  }
+}
+```
+
+```bash
+curl http://localhost:8088/graphql \
+  -X POST \
+  -H "Content-Type: application/json" \
+  --data '{"query":"query { consumer(consumerId:1) { id, firstName, lastName } }"}'
+```
+
+---
+
+## Mutations
+
+### `createConsumer`
+
+Creates a new consumer in the Consumer Service and returns the created record.
+
+#### Arguments
+
+<ParamField body="c" type="ConsumerInfo">
+  Consumer name details. See [ConsumerInfo](#consumerinfo) for fields.
+</ParamField>
+
+#### Return type
+
+Returns the newly created [Consumer](#consumer) object. The `orders` field on the returned object is an empty list.
+
+#### Example
+
+```graphql
+mutation ($fn: String, $ln: String) {
+  createConsumer(c: { firstName: $fn, lastName: $ln }) {
+    id
+    orders {
+      orderId
+    }
+  }
+}
+```
+
+With variables:
+
+```bash
+curl http://localhost:8088/graphql \
+  -X POST \
+  -H "Content-Type: application/json" \
+  --data '{
+    "query": "mutation ($fn: String, $ln: String) { createConsumer(c: {firstName: $fn, lastName: $ln}) { id, orders { orderId } } }",
+    "variables": { "fn": "Chris", "ln": "Richardson" }
+  }'
+```
+
+---
+
+## Types
+
+### Order
+
+Represents a single order placed through the FTGO application. The `consumer`, `restaurant`, and `deliveryInfo` fields are resolved via API composition: each triggers a call to the relevant downstream service.
+
+<ResponseField name="orderId" type="ID">
+  Unique identifier for the order.
+</ResponseField>
+
+<ResponseField name="consumerId" type="Int">
+  The numeric ID of the consumer who placed the order.
+</ResponseField>
+
+<ResponseField name="consumer" type="Consumer">
+  The consumer who placed this order. Resolved by calling the Consumer Service using the order's `consumerId`.
+</ResponseField>
+
+<ResponseField name="restaurant" type="Restaurant">
+  The restaurant that received this order. Resolved by calling the Restaurant Service using the order's `restaurantId`.
+</ResponseField>
+
+<ResponseField name="deliveryInfo" type="DeliveryInfo">
+  Current delivery status and courier assignment. Resolved by calling the Delivery Service using the order's `orderId`.
+</ResponseField>
+
+---
+
+### Consumer
+
+Represents a customer registered in the FTGO Consumer Service.
+
+<ResponseField name="id" type="ID">
+  Unique identifier for the consumer.
+</ResponseField>
+
+<ResponseField name="firstName" type="String">
+  Consumer's first name.
+</ResponseField>
+
+<ResponseField name="lastName" type="String">
+  Consumer's last name.
+</ResponseField>
+
+<ResponseField name="orders" type="[Order]">
+  All orders placed by this consumer. If the `Consumer` was returned as part of an `orders` query the list may already be populated; otherwise it is fetched from the Order History Service.
+</ResponseField>
+
+---
+
+### Restaurant
+
+Represents a restaurant registered in the FTGO Restaurant Service.
+
+<ResponseField name="id" type="ID">
+  Unique identifier for the restaurant.
+</ResponseField>
+
+<ResponseField name="name" type="String">
+  Display name of the restaurant.
+</ResponseField>
+
+---
+
+### DeliveryInfo
+
+Represents the current delivery state of an order, returned by the Delivery Service.
+
+<ResponseField name="status" type="DeliveryStatus">
+  Current delivery status. One of the [DeliveryStatus](#deliverystatus) enum values.
+</ResponseField>
+
+<ResponseField name="estimatedDeliveryTime" type="Int">
+  Estimated delivery time, in minutes from order placement.
+</ResponseField>
+
+<ResponseField name="assignedCourier" type="String">
+  Name or identifier of the courier assigned to this order. `null` if no courier has been assigned yet.
+</ResponseField>
+
+---
+
+### ConsumerInfo (input)
+
+Input type used when creating a new consumer via the `createConsumer` mutation.
+
+<ParamField body="firstName" type="String">
+  Consumer's first name.
+</ParamField>
+
+<ParamField body="lastName" type="String">
+  Consumer's last name.
+</ParamField>
+
+---
+
+## Enums
+
+### DeliveryStatus
+
+Represents the lifecycle of an order's delivery.
+
+| Value | Description |
+|---|---|
+| `PREPARING` | The restaurant is preparing the order. |
+| `READY_FOR_PICKUP` | The order is ready and waiting for a courier. |
+| `PICKED_UP` | A courier has picked up the order. |
+| `DELIVERED` | The order has been delivered to the consumer. |
+
+---
+
+<Note>
+  The `deliveryInfo` field on `Order` is resolved via a separate Delivery Service. If that service is unavailable, the `deliveryInfo` field resolves to `null` rather than causing the entire query to fail.
+</Note>

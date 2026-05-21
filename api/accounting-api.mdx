@@ -1,0 +1,35 @@
+---
+title: "Accounting API — FTGO Accounting Service Reference"
+description: "Retrieve consumer account records managed by the FTGO Accounting Service. Documents the single account lookup endpoint available at port 8085."
+---
+
+The Accounting Service REST API is available at `http://localhost:8085`. It manages consumer financial accounts, which are created automatically when a new consumer registers. Accounts are identified by the same ID used in the Consumer Service. This API currently exposes a read endpoint for account lookup.
+
+## GET /accounts/{accountId}
+
+Retrieves an account record by its ID. The `accountId` corresponds to the consumer ID assigned by the Consumer Service when the consumer was created.
+
+### Path parameters
+
+<ParamField path="accountId" type="string" required>
+  The ID of the account to retrieve. This matches the consumer ID from the Consumer Service.
+</ParamField>
+
+### Response
+
+<ResponseField name="accountId" type="string">
+  The unique identifier of the account, echoing the requested `accountId`.
+</ResponseField>
+
+### Status codes
+
+| Code | Meaning |
+|------|---------|
+| `200 OK` | Account found and returned. |
+| `404 Not Found` | No account exists with the given `accountId`. |
+
+### Example
+
+```bash
+curl -s http://localhost:8085/accounts/1
+```

@@ -1,0 +1,90 @@
+---
+title: "Consumers API — FTGO Consumer Service Reference"
+description: "Register new consumers and look up existing consumer profiles by ID in the FTGO platform. Covers both REST endpoints at port 8081."
+---
+
+The Consumer Service REST API is available at `http://localhost:8081`. It handles consumer registration and profile retrieval. A consumer must exist before they can place orders through the Order Service.
+
+## POST /consumers
+
+Creates a new consumer with the provided name. Returns the system-assigned consumer ID on success.
+
+### Request body
+
+<ParamField body="name" type="object" required>
+  The full name of the consumer to register.
+
+  <Expandable title="name fields">
+    <ParamField body="firstName" type="string" required>
+      The consumer's first name, e.g. `"Jane"`.
+    </ParamField>
+    <ParamField body="lastName" type="string" required>
+      The consumer's last name, e.g. `"Doe"`.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### Response
+
+<ResponseField name="consumerId" type="number">
+  The unique identifier assigned to the newly created consumer.
+</ResponseField>
+
+### Status codes
+
+| Code | Meaning |
+|------|---------|
+| `200 OK` | Consumer created successfully. |
+
+### Example
+
+```bash
+curl -s -X POST http://localhost:8081/consumers \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": {
+      "firstName": "Jane",
+      "lastName": "Doe"
+    }
+  }'
+```
+
+---
+
+## GET /consumers/{consumerId}
+
+Retrieves an existing consumer's profile by their ID.
+
+### Path parameters
+
+<ParamField path="consumerId" type="number" required>
+  The unique ID of the consumer to retrieve.
+</ParamField>
+
+### Response
+
+<ResponseField name="name" type="object">
+  The consumer's full name.
+
+  <Expandable title="name fields">
+    <ResponseField name="firstName" type="string">
+      The consumer's first name.
+    </ResponseField>
+    <ResponseField name="lastName" type="string">
+      The consumer's last name.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Status codes
+
+| Code | Meaning |
+|------|---------|
+| `200 OK` | Consumer found and returned. |
+| `404 Not Found` | No consumer exists with the given `consumerId`. |
+
+### Example
+
+```bash
+curl -s http://localhost:8081/consumers/1
+```
